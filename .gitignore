@@ -1,30 +1,30 @@
-dependencies
+# dependencies
 /node_modules
 /dist
 /dist-ssr
 
-test
+# test
 /coverage
 
-local env files
+# local env files
 .env
 .env.local
-.env..local
+.env.*.local
 
-logs
+# logs
 npm-debug.log
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-OS and editor files
+# OS and editor files
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
 
-Build-specific
-Vite
+# Build-specific
+# Vite
 .vite
 
 # Python virtual environments
@@ -32,4 +32,6 @@ venv/
 .venv/
 env/
 ENV/
+
+# Secrets — never commit
 credentials/
