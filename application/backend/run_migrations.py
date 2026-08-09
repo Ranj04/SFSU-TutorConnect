@@ -25,6 +25,11 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent
 MIGRATIONS_DIR = ROOT / "db" / "migrations"
+SEED_DIR = ROOT / "db" / "seed"
+
+# Reference data applied when RUN_SEED is set. Demo accounts (003_seed_demo.sql)
+# are intentionally NOT listed here -- see run_seeds().
+SEED_FILES = ("001_seed_subjects.sql", "002_seed_courses.sql")
 
 # No hardcoded password default: the DB password must come from DATABASE_URL or
 # the DB_PASSWORD environment variable (never committed to the repo).
@@ -66,10 +71,64 @@ def get_db_config():
     }
 
 
+def split_sql_statements(sql: str) -> list:
+    """
+    Split a SQL script into individual statements.
+
+    Comments are stripped BEFORE splitting on ";". A plain sql.split(";") breaks
+    whenever a semicolon appears inside a comment -- e.g. migration 009's
+    "-- ... defaults to 0 (false); promote admins explicitly via SQL." -- because
+    the remainder of the comment line is then treated as its own statement and
+    fails with a syntax error. Quote state is tracked so a ";", "--" or "#"
+    inside a string literal is never mistaken for a delimiter or a comment.
+    """
+    statements = []
+    buf = []
+    quote = None  # active quote character while inside a literal/identifier
+    i, n = 0, len(sql)
+
+    while i < n:
+        ch = sql[i]
+
+        if quote:
+            buf.append(ch)
+            if ch == "\\" and quote in ("'", '"') and i + 1 < n:
+                buf.append(sql[i + 1])  # escaped character inside a string
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+        elif ch in ("'", '"', "`"):
+            quote = ch
+            buf.append(ch)
+            i += 1
+        elif sql.startswith("--", i) or ch == "#":
+            # Line comment: drop through end of line, keeping the newline so
+            # adjacent tokens don't get glued together.
+            nl = sql.find("\n", i)
+            i = n if nl == -1 else nl + 1
+            buf.append("\n")
+        elif sql.startswith("/*", i):
+            end = sql.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+            buf.append(" ")
+        elif ch == ";":
+            statements.append("".join(buf))
+            buf = []
+            i += 1
+        else:
+            buf.append(ch)
+            i += 1
+
+    statements.append("".join(buf))
+    return [s.strip() for s in statements if s.strip()]
+
+
 def execute_sql_file(cursor, filepath: Path, conn=None):
     """Execute all SQL statements in a file (split on semicolons)."""
     sql_content = filepath.read_text(encoding="utf-8")
-    statements = [s.strip() for s in sql_content.split(";") if s.strip()]
+    statements = split_sql_statements(sql_content)
     for i, stmt in enumerate(statements):
         if stmt:
             cursor.execute(stmt)
@@ -77,6 +136,38 @@ def execute_sql_file(cursor, filepath: Path, conn=None):
             if "008_update_profile_photo_url.sql" in str(filepath) and "UPDATE" in stmt.upper() and conn:
                 conn.commit()
                 print(f"[INFO] Committed UPDATE statement to clear long data before ALTER")
+
+
+def seed_enabled() -> bool:
+    """True when RUN_SEED requests reference-data seeding on this boot."""
+    return os.getenv("RUN_SEED", "").strip().lower() in ("1", "true", "yes")
+
+
+def run_seeds(cursor, conn):
+    """
+    Apply the reference-data seeds (subjects + courses) after migrations.
+
+    Only SEED_FILES are applied. 003_seed_demo.sql is deliberately excluded: it
+    creates demo accounts with a publicly known password and is not something a
+    production database should ever contain. Both files applied here end in
+    ON DUPLICATE KEY UPDATE, so re-running them on every redeploy is a no-op
+    rather than a duplicate-key failure.
+    """
+    for name in SEED_FILES:
+        seed_file = SEED_DIR / name
+        if not seed_file.is_file():
+            print(f"[WARN] Seed file not found, skipping: {seed_file}")
+            continue
+        print(f"[SEED] Running {name}...")
+        try:
+            execute_sql_file(cursor, seed_file)
+            conn.commit()
+            print(f"[SUCCESS] {name} completed")
+        except Exception as e:
+            # Seeding is reference data, not schema: a failure here must not
+            # take the whole deploy down, so log it and keep going.
+            print(f"[WARN] {name} failed (continuing): {e}")
+            conn.rollback()
 
 
 def main() -> int:
@@ -242,10 +333,13 @@ def main() -> int:
                         conn.rollback()
                         return 1
             cursor.execute("SET FOREIGN_KEY_CHECKS=1;")
-        
+
+            if seed_enabled():
+                run_seeds(cursor, conn)
+
         conn.commit()
         conn.close()
-        
+
         print("[SUCCESS] All migrations completed successfully")
         return 0
         

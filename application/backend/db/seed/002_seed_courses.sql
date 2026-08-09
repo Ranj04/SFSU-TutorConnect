@@ -45,6 +45,14 @@ INSERT INTO courses (department, course_number, title, description, credits, pre
   3, 'None', (SELECT id FROM subjects WHERE slug='biology')),
 ('MATH', '325', 'Discrete Mathematics', 
   'Mathematical foundations for computer science including logic, proofs, set theory, combinatorics, graph theory, and discrete structures. Essential for understanding algorithms and complexity.',
-  3, 'MATH 226', (SELECT id FROM subjects WHERE slug='mathematics'));
+  3, 'MATH 226', (SELECT id FROM subjects WHERE slug='mathematics'))
+ON DUPLICATE KEY UPDATE
+  title=VALUES(title),
+  description=VALUES(description),
+  credits=VALUES(credits),
+  prerequisites=VALUES(prerequisites),
+  subject_id=VALUES(subject_id);
+-- ON DUPLICATE KEY UPDATE (on uq_course_code) keeps this seed idempotent, so it
+-- can re-run on every redeploy without duplicate-entry errors.
 
 

@@ -82,6 +82,7 @@ On the **app service → Variables**, add:
 | `API_ENV`     | `production`                                       | Turns off debug, locks down CORS, requires SECRET_KEY |
 | `SECRET_KEY`  | *(a 64-char hex string — generate it, see below)* | Signs auth tokens; app refuses to start in prod without it |
 | `PROD_DOMAIN` | `sfsututor.site`                                  | Adds `https://sfsututor.site` to the CORS allowlist |
+| `RUN_SEED`    | `1`                                                | Loads SFSU subjects + courses on boot so the app isn't empty (see STEP 6) |
 
 Set `PROD_DOMAIN=sfsututor.site` (your target custom domain). It only affects the
 CORS allowlist; the combined deploy is same-origin, so this is belt-and-suspenders.
@@ -140,16 +141,27 @@ curl https://<your-domain>/api/v1/health   # {"status":"ok","api":"v1"}
 Then open `https://<your-domain>/` — the React app should load and register/login
 should work end-to-end.
 
-## STEP 6 — Seed data (optional, one time)
+## STEP 6 — Seed data
 
-Load SFSU subjects/courses against the Railway DB via the CLI:
-```bash
-npm i -g @railway/cli
-railway login
-railway link            # pick the project
-railway run python application/backend/scripts/update_subjects.py
-railway run python application/backend/scripts/update_courses.py
+A brand-new database has no subjects and no courses, so the app loads but every
+dropdown and search result is empty. Set **`RUN_SEED=1`** (STEP 3) and the
+container loads them on boot, right after migrations:
+
 ```
+[SEED] Running 001_seed_subjects.sql...   ->  79 subjects
+[SEED] Running 002_seed_courses.sql...    ->  15 courses
+```
+
+Both seed files end in `ON DUPLICATE KEY UPDATE`, so they are **idempotent** —
+leaving `RUN_SEED=1` on permanently is safe, and every redeploy simply refreshes
+the reference data instead of erroring on duplicates. If a seed does fail it is
+logged as `[WARN]` and the deploy continues; reference data never blocks boot.
+
+> **Demo accounts are never seeded.** `db/seed/003_seed_demo.sql` creates users
+> whose password (`password123`) is committed in this public repo, so `RUN_SEED`
+> deliberately skips it. Apply it by hand from the MySQL query tab only if you
+> want a populated demo, and never on a database with real users.
+
 Create an admin (needed for posting moderation) from the MySQL service's query tab:
 ```sql
 UPDATE users SET is_admin = 1 WHERE email = 'you@sfsu.edu';
