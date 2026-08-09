@@ -17,6 +17,7 @@ Contributors: Ranjiv Jithendran, Team 02
 """
 import os
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -57,11 +58,23 @@ def parse_database_url(database_url: str):
 def get_db_config():
     """Get database configuration from environment variables."""
     load_dotenv()
-    
+
     database_url = os.getenv("DATABASE_URL")
     if database_url:
         return parse_database_url(database_url)
-    
+
+    # No DATABASE_URL: fall back to the local-dev defaults below. On a hosted
+    # platform that fallback is never what anyone wants -- it silently retargets
+    # the migration at 127.0.0.1 and surfaces as a bare "connection refused",
+    # which hides the real cause. Say the real cause out loud.
+    print("[WARN] DATABASE_URL is not set - falling back to local defaults "
+          f"({DEFAULTS['DB_USER']}@{DEFAULTS['DB_HOST']}:{DEFAULTS['DB_PORT']}).")
+    if os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("RAILWAY_SERVICE_NAME"):
+        print("[ERROR] Running on Railway with no DATABASE_URL. Set it on THIS "
+              "service's Variables tab, e.g. DATABASE_URL=${{ MySQL.MYSQL_URL }} "
+              "(the reference must match your database service's exact name). "
+              "A reference that does not resolve is delivered as an empty string.")
+
     return {
         "host": os.getenv("DB_HOST", DEFAULTS["DB_HOST"]),
         "port": int(os.getenv("DB_PORT", DEFAULTS["DB_PORT"])),
@@ -170,22 +183,48 @@ def run_seeds(cursor, conn):
             conn.rollback()
 
 
+def connect_with_retry(config, attempts: int = 6, delay: int = 5):
+    """
+    Connect to MySQL, retrying transient startup failures.
+
+    On a fresh deploy the database container and the platform's private network
+    are often not ready the instant this process starts, so the first connect
+    can fail even though the configuration is correct. Retrying here turns that
+    race into a few seconds of waiting instead of a container exit and a full
+    platform-level restart cycle.
+    """
+    last_error = None
+    for attempt in range(1, attempts + 1):
+        try:
+            return pymysql.connect(
+                host=config["host"],
+                port=config["port"],
+                user=config["user"],
+                password=config["password"],
+                database=config["database"],
+                charset="utf8mb4",
+                autocommit=False,
+                connect_timeout=10,
+            )
+        except pymysql.err.OperationalError as e:
+            last_error = e
+            if attempt == attempts:
+                break
+            print(f"[WARN] Database not reachable (attempt {attempt}/{attempts}): {e}")
+            print(f"[INFO] Retrying in {delay}s...")
+            time.sleep(delay)
+    raise last_error
+
+
 def main() -> int:
     """Run all migration files."""
     try:
         config = get_db_config()
         print(f"[INFO] Connecting to database: {config['user']}@{config['host']}:{config['port']}/{config['database']}")
         
-        conn = pymysql.connect(
-            host=config["host"],
-            port=config["port"],
-            user=config["user"],
-            password=config["password"],
-            database=config["database"],
-            charset="utf8mb4",
-            autocommit=False,
-        )
-        
+        conn = connect_with_retry(config)
+
+
         # Get all migration files sorted by name
         migrations = sorted(MIGRATIONS_DIR.glob("*.sql"))
         
