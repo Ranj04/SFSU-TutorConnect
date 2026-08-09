@@ -73,6 +73,30 @@ dashboard.
    > If `MYSQL_URL` isn't offered, build it from the parts:
    > `mysql://${{ MySQL.MYSQLUSER }}:${{ MySQL.MYSQLPASSWORD }}@${{ MySQL.MYSQLHOST }}:${{ MySQL.MYSQLPORT }}/${{ MySQL.MYSQLDATABASE }}`
 
+### ⚠️ Three ways this step silently fails
+
+All three produce the SAME misleading symptom: the app boots, cannot find
+`DATABASE_URL`, falls back to its local-dev default, and dies with
+`Can't connect to MySQL server on '127.0.0.1' (Connection refused)`. Nothing in
+that error mentions the variable, which is the actual problem. (`run_migrations.py`
+now also prints an explicit `[ERROR] Running on Railway with no DATABASE_URL` line
+when this happens — believe that line over the connection error.)
+
+1. **The MySQL service doesn't exist yet.** A reference to a service that isn't
+   there resolves to an empty string rather than raising an error. Do STEP 1 #3
+   *before* STEP 2, and confirm the project shows two services.
+2. **The `${{ }}` needs the spaces.** `${{ MySQL.MYSQL_URL }}` resolves;
+   `${{MySQL.MYSQL_URL}}` without the inner spaces is stored as literal text and
+   never resolves. This one is invisible in the UI — both render identically in the
+   variables list, and only the deploy logs reveal the difference.
+3. **The service name must match exactly.** The reference uses the database
+   service's display name, so `MySQL` ≠ `mysql` ≠ `MySQL-a1b2`. Check the sidebar.
+
+After fixing any of these, you need a **fresh deployment**. The ⋯ → **Redeploy**
+button explicitly replays "the exact same configuration", so it reuses the old,
+broken variable snapshot and fails identically. Either edit a variable and click
+**Deploy** on the staged-changes banner, or push a commit.
+
 ## STEP 3 — Set the remaining app variables
 
 On the **app service → Variables**, add:
