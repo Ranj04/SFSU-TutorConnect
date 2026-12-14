@@ -35,3 +35,10 @@ ENV/
 
 # Secrets — never commit
 credentials/
+*.pem
+*.key
+db_password.txt
+deploy-config.env
+
+# Personal Claude Code settings
+.claude/settings.local.json
