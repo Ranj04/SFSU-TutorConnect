@@ -1,7 +1,7 @@
 name: CI
 
 # Continuous Integration Pipeline
-# Runs on: Pull requests to development/main, and pushes to development
+# Runs on: Pull requests to development/main, and pushes to main/development
 # Purpose: Ensure code quality before merging
 
 on:
@@ -11,6 +11,7 @@ on:
       - development
   push:
     branches:
+      - main
       - development
 
 # Cancel previous runs if new commit is pushed
