@@ -38,6 +38,10 @@ COPY application/backend/ ./
 # Built frontend -> ./static (== /app/static), which app/main.py serves at "/".
 COPY --from=frontend /web/dist ./static
 
+# Run as an unprivileged user; the app only reads files under /app.
+RUN useradd --system --no-create-home --uid 10001 appuser
+USER appuser
+
 EXPOSE 8000
 
 # Apply DB migrations, then start the combined API + SPA server.
