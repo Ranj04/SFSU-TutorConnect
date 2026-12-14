@@ -72,8 +72,8 @@ plus Railway's managed MySQL plugin. Benefits of the move:
 - Git-push-to-deploy; no SSH keys baked into CI.
 - Same-origin frontend + API, so there is no CORS configuration in production.
 
-The legacy AWS deploy scripts under `credentials/` (e.g. `deploy.sh`,
-`deploy-config.env`) are retained for history only and are **no longer used**.
+The legacy AWS deploy scripts that lived under `credentials/` are no longer
+tracked and are **no longer used**.
 Step-by-step Railway instructions live in **[RAILWAY_DEPLOY.md](./RAILWAY_DEPLOY.md)**.
 
 ## Project structure
@@ -100,7 +100,6 @@ csc648-fa25-03-team02/
 ├── railway.json                 # Railway build/health-check config
 ├── .dockerignore
 ├── RAILWAY_DEPLOY.md            # Deployment runbook
-├── credentials/                 # LEGACY secrets — being untracked & rotated
 ├── Milestones/                  # Course documentation
 └── README.md
 ```
@@ -160,7 +159,7 @@ proxies `/api` to `http://localhost:8000` (see `vite.config.js`), so the default
 
 | Variable                | Required | Default        | Description |
 |-------------------------|----------|----------------|-------------|
-| `VITE_API_BASE_URL`     | No       | `/api` (relative) | Base URL the SPA uses for API calls. Leave relative for the combined deploy (same origin). For a separate backend in dev, set `http://localhost:8000`. |
+| `VITE_API_BASE_URL`     | No       | empty (same origin) | Origin prefix the SPA puts before `/api/...` paths. Leave empty for the combined deploy and for `npm run dev` (Vite proxies `/api`). For a backend on another origin, set e.g. `http://localhost:8000`. Do not include `/api`. |
 | `VITE_GA_MEASUREMENT_ID`| No       | — (analytics off) | Google Analytics 4 measurement ID. If unset, analytics is a no-op. |
 
 > Secrets are **never** committed. Locally they live in `.env` (gitignored); in
