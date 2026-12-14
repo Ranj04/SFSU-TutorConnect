@@ -13,7 +13,7 @@
 **Connection Method:** `Standard TCP/IP over SSH`
 
 **SSH Settings:**
-- **SSH Hostname:** `3.132.193.62`
+- **SSH Hostname:** `<EC2_HOST>`
 - **SSH Username:** `ubuntu`
 - **SSH Key File:** Browse to your `.pem` file
   - Expected location: `credentials/csc648-team02-key.pem`
@@ -24,7 +24,7 @@
 - **MySQL Hostname:** `127.0.0.1`
 - **MySQL Server Port:** `3306`
 - **Username:** `app_user`
-- **Password:** `team02db`
+- **Password:** `<DB_PASSWORD>`
 - **Default Schema:** `csc648_tutoring_platform`
 
 ### 3. Test & Connect
@@ -42,7 +42,7 @@ MySQL Workbench Connection Setup
 │                    over SSH             │
 ├─────────────────────────────────────────┤
 │ SSH Configuration:                      │
-│   SSH Hostname: 3.132.193.62            │
+│   SSH Hostname: <EC2_HOST>            │
 │   SSH Username: ubuntu                  │
 │   SSH Key File: [Browse...]             │
 │   SSH Password: (leave blank)           │
@@ -51,7 +51,7 @@ MySQL Workbench Connection Setup
 │   MySQL Hostname: 127.0.0.1             │
 │   MySQL Server Port: 3306               │
 │   Username: app_user                    │
-│   Password: team02db                    │
+│   Password: <DB_PASSWORD>                    │
 │   Default Schema: csc648_tutoring_...   │
 └─────────────────────────────────────────┘
 ```
@@ -73,9 +73,9 @@ If you don't have the SSH key file:
 | Issue | Solution |
 |-------|----------|
 | "SSH key not found" | Get key from team or check other locations |
-| "Access denied" | Verify username: `app_user`, password: `team02db` |
+| "Access denied" | Verify username: `app_user`, password: `<DB_PASSWORD>` |
 | "Can't connect" | Check MySQL Hostname is `127.0.0.1` (not server IP) |
-| "Timeout" | Verify server IP is correct: `3.132.193.62` |
+| "Timeout" | Verify server IP is correct: `<EC2_HOST>` |
 
 ## Alternative: Manual SSH Tunnel
 
@@ -83,7 +83,7 @@ If built-in SSH doesn't work:
 
 1. **Open PowerShell:**
    ```powershell
-   ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.193.62
+   ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@<EC2_HOST>
    ```
 
 2. **In MySQL Workbench:**
@@ -91,7 +91,7 @@ If built-in SSH doesn't work:
    - Hostname: `127.0.0.1`
    - Port: `3307`
    - Username: `app_user`
-   - Password: `team02db`
+   - Password: `<DB_PASSWORD>`
 
 3. **Keep PowerShell window open** while using Workbench
 

@@ -23,7 +23,7 @@ pip install -r requirements.txt
    ```
 3. **Default credentials in config.py:**
    - User: `root`
-   - Password: `03012003`
+   - Password: `<YOUR_MYSQL_ROOT_PASSWORD>`
    - Host: `localhost`
    - Port: `3306`
    - Database: `csc648_tutoring_platform_dev`
@@ -36,11 +36,11 @@ pip install -r requirements.txt
 #### For Remote Database (Server):
 1. **Create SSH tunnel:**
    ```bash
-   ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.193.62
+   ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@<EC2_HOST>
    ```
 2. **Create `.env` file:**
    ```env
-   DATABASE_URL=mysql+pymysql://app_user:team02db@127.0.0.1:3307/csc648_tutoring_platform
+   DATABASE_URL=mysql+pymysql://app_user:<DB_PASSWORD>@127.0.0.1:3307/csc648_tutoring_platform
    ```
 
 ### 4. Run Backend

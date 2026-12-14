@@ -13,7 +13,7 @@
 - **File:** `app/config.py`
 - **Default Database:** `csc648_tutoring_platform_dev`
 - **Default User:** `root`
-- **Default Password:** `03012003`
+- **Default Password:** `<YOUR_MYSQL_ROOT_PASSWORD>`
 - **Host:** `localhost:3306`
 
 ### 2. Database Setup Script
@@ -46,7 +46,7 @@ Get-Service -Name "*mysql*"
 **If MySQL is NOT installed:**
 1. Download: https://dev.mysql.com/downloads/mysql/
 2. Install MySQL 8.0+
-3. During installation, set root password to: `03012003`
+3. During installation, set root password to: `<YOUR_MYSQL_ROOT_PASSWORD>`
    - OR update `app/config.py` and `setup_db.py` with your password
 
 ### Step 2: Create the Database
@@ -56,7 +56,7 @@ Get-Service -Name "*mysql*"
 # Connect to MySQL
 mysql -u root -p
 
-# Enter password: 03012003
+# Enter password: <YOUR_MYSQL_ROOT_PASSWORD>
 
 # Create database
 CREATE DATABASE csc648_tutoring_platform_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;

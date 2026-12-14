@@ -4,12 +4,12 @@ This guide shows you how to connect MySQL Workbench to the database on your AWS 
 
 ## Connection Information
 
-- **Server IP:** `3.132.193.62`
+- **Server IP:** `<EC2_HOST>`
 - **SSH Username:** `ubuntu`
 - **SSH Key:** `csc648-team02-key.pem` (in `credentials/` folder)
 - **Database Name:** `csc648_tutoring_platform`
 - **Database User:** `app_user`
-- **Database Password:** `team02db`
+- **Database Password:** `<DB_PASSWORD>`
 - **Database Port:** `3306` (on server, accessed via SSH tunnel)
 
 ## Method 1: Using MySQL Workbench Built-in SSH Tunnel (Recommended)
@@ -40,7 +40,7 @@ Fill in the following settings:
 - **Connection Method:** Select `Standard TCP/IP over SSH`
 
 #### SSH Settings (SSH Login Based):
-- **SSH Hostname:** `3.132.193.62`
+- **SSH Hostname:** `<EC2_HOST>`
 - **SSH Username:** `ubuntu`
 - **SSH Key File:** Click the folder icon and browse to:
   ```
@@ -53,7 +53,7 @@ Fill in the following settings:
 - **MySQL Hostname:** `127.0.0.1` (localhost on the server)
 - **MySQL Server Port:** `3306`
 - **Username:** `app_user`
-- **Password:** `team02db`
+- **Password:** `<DB_PASSWORD>`
 - **Default Schema:** `csc648_tutoring_platform`
 
 ### Step 4: Test Connection
@@ -78,7 +78,7 @@ Open PowerShell or Terminal and run:
 
 ```powershell
 cd "C:\Users\ranji\CSC 648\csc648-fa25-03-team02"
-ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.193.62
+ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@<EC2_HOST>
 ```
 
 **Important:** 
@@ -98,7 +98,7 @@ ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.
 - **Hostname:** `127.0.0.1`
 - **Port:** `3307` (the local port from SSH tunnel)
 - **Username:** `app_user`
-- **Password:** `team02db`
+- **Password:** `<DB_PASSWORD>`
 - **Default Schema:** `csc648_tutoring_platform`
 
 ### Step 3: Test and Connect
@@ -123,7 +123,7 @@ ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.
 
 3. **Test SSH connection manually:**
    ```powershell
-   ssh -i credentials/csc648-team02-key.pem ubuntu@3.132.193.62
+   ssh -i credentials/csc648-team02-key.pem ubuntu@<EC2_HOST>
    ```
    If this fails, the SSH key might be corrupted or permissions are wrong
 
@@ -132,7 +132,7 @@ ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.
 **Solutions:**
 1. **Double-check credentials:**
    - Username: `app_user` (not `root`)
-   - Password: `team02db`
+   - Password: `<DB_PASSWORD>`
 
 2. **Verify database name:**
    - Database: `csc648_tutoring_platform` (not `csc648_tutoring_platform_dev`)
@@ -170,7 +170,7 @@ ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.
 
 2. **Check if server is running:**
    ```powershell
-   ping 3.132.193.62
+   ping <EC2_HOST>
    ```
 
 3. **Try Method 2 (manual tunnel)** if Method 1 times out
@@ -189,13 +189,13 @@ ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.
 ### Method 1 (Built-in SSH):
 ```
 Connection Method: Standard TCP/IP over SSH
-SSH Hostname: 3.132.193.62
+SSH Hostname: <EC2_HOST>
 SSH Username: ubuntu
 SSH Key: [path to csc648-team02-key.pem]
 MySQL Hostname: 127.0.0.1
 MySQL Port: 3306
 Username: app_user
-Password: team02db
+Password: <DB_PASSWORD>
 Database: csc648_tutoring_platform
 ```
 
@@ -205,7 +205,7 @@ Connection Method: Standard (TCP/IP)
 Hostname: 127.0.0.1
 Port: 3307
 Username: app_user
-Password: team02db
+Password: <DB_PASSWORD>
 Database: csc648_tutoring_platform
 (SSH tunnel must be running separately)
 ```
@@ -213,7 +213,7 @@ Database: csc648_tutoring_platform
 ## Security Notes
 
 1. **Never commit SSH keys to git** - They're already in `.gitignore`
-2. **Use strong passwords** - The database password is `team02db`
+2. **Use strong passwords** - The database password is `<DB_PASSWORD>`
 3. **Keep SSH tunnel secure** - Don't share your SSH key
 4. **Close connections** when done
 

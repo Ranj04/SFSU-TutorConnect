@@ -10,7 +10,7 @@ Add these 4 secrets:
 
 | Secret Name | Value | Example |
 |------------|-------|---------|
-| `EC2_HOST` | Your server IP | `3.132.193.62` |
+| `EC2_HOST` | Your server IP | `<EC2_HOST>` |
 | `EC2_USER` | SSH username | `ubuntu` |
 | `EC2_SSH_KEY` | Full contents of `.pem` file | `-----BEGIN RSA PRIVATE KEY-----...` |
 | `EC2_PORT` | SSH port | `22` |
@@ -31,7 +31,7 @@ cat credentials/csc648-team02-key.pem
 
 SSH into your server:
 ```bash
-ssh -i credentials/csc648-team02-key.pem ubuntu@3.132.193.62
+ssh -i credentials/csc648-team02-key.pem ubuntu@<EC2_HOST>
 ```
 
 Check/Setup:
@@ -113,7 +113,7 @@ For detailed setup instructions, see: **`GITHUB_ACTIONS_SETUP.md`**
 
 **Check deployment status:**
 ```bash
-ssh -i credentials/csc648-team02-key.pem ubuntu@3.132.193.62
+ssh -i credentials/csc648-team02-key.pem ubuntu@<EC2_HOST>
 sudo systemctl status tutorconnect-api
 sudo systemctl status nginx
 ```

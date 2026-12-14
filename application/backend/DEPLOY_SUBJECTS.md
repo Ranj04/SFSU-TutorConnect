@@ -6,7 +6,7 @@ This guide explains how to add all SFSU subjects to the production AWS database.
 
 ### Step 1: SSH into your AWS server
 ```bash
-ssh -i credentials/csc648-team02-key.pem ubuntu@3.132.193.62
+ssh -i credentials/csc648-team02-key.pem ubuntu@<EC2_HOST>
 ```
 
 ### Step 2: Navigate to the project directory
@@ -69,13 +69,13 @@ If you prefer to run SQL directly:
 
 ### Step 1: SSH into server
 ```bash
-ssh -i credentials/csc648-team02-key.pem ubuntu@3.132.193.62
+ssh -i credentials/csc648-team02-key.pem ubuntu@<EC2_HOST>
 ```
 
 ### Step 2: Connect to MySQL
 ```bash
 mysql -u app_user -p csc648_tutoring_platform
-# Enter password: team02db
+# Enter password: <DB_PASSWORD>
 ```
 
 ### Step 3: Run the seed file

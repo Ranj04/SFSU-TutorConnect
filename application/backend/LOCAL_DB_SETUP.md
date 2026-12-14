@@ -85,12 +85,12 @@ If you want your local changes to appear on the remote database, you have a few 
 
 1. **Update .env to use remote database:**
    ```env
-   DATABASE_URL=mysql+pymysql://app_user:team02db@127.0.0.1:3307/csc648_tutoring_platform
+   DATABASE_URL=mysql+pymysql://app_user:<DB_PASSWORD>@127.0.0.1:3307/csc648_tutoring_platform
    ```
 
 2. **Start SSH tunnel:**
    ```powershell
-   ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.193.62
+   ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@<EC2_HOST>
    ```
 
 3. **Run backend** - changes go directly to remote database
@@ -122,7 +122,7 @@ DATABASE_URL=mysql+pymysql://root:YOUR_PASSWORD@localhost:3306/csc648_tutoring_p
 
 **For Remote (Production-like):**
 ```env
-DATABASE_URL=mysql+pymysql://app_user:team02db@127.0.0.1:3307/csc648_tutoring_platform
+DATABASE_URL=mysql+pymysql://app_user:<DB_PASSWORD>@127.0.0.1:3307/csc648_tutoring_platform
 ```
 (Don't forget to start SSH tunnel first)
 
@@ -154,8 +154,8 @@ python test_db_connection.py
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 # Switch to remote database
-# Edit .env file: DATABASE_URL=mysql+pymysql://app_user:team02db@127.0.0.1:3307/csc648_tutoring_platform
-# Start SSH tunnel first: ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.193.62
+# Edit .env file: DATABASE_URL=mysql+pymysql://app_user:<DB_PASSWORD>@127.0.0.1:3307/csc648_tutoring_platform
+# Start SSH tunnel first: ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@<EC2_HOST>
 ```
 
 ## Troubleshooting

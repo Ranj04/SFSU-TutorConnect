@@ -6,7 +6,7 @@ This guide will walk you through setting up automatic deployment to your AWS EC2
 
 Before starting, make sure you have:
 - ✅ Access to your GitHub repository
-- ✅ SSH access to your AWS EC2 instance (IP: 3.132.193.62)
+- ✅ SSH access to your AWS EC2 instance (IP: <EC2_HOST>)
 - ✅ The SSH private key file (`csc648-team02-key.pem`) from the `credentials/` folder
 - ✅ Admin/owner access to the GitHub repository (to add secrets)
 
@@ -58,7 +58,7 @@ Add these 4 secrets one by one:
 
 #### Secret 1: `EC2_HOST`
 - **Name:** `EC2_HOST`
-- **Value:** `3.132.193.62`
+- **Value:** `<EC2_HOST>`
 - Click **Add secret**
 
 #### Secret 2: `EC2_USER`
@@ -96,7 +96,7 @@ Before the workflow can deploy, your AWS server needs to be set up correctly.
 
 ### 3.1 SSH into Your Server
 ```bash
-ssh -i credentials/csc648-team02-key.pem ubuntu@3.132.193.62
+ssh -i credentials/csc648-team02-key.pem ubuntu@<EC2_HOST>
 ```
 
 ### 3.2 Verify Directory Structure
@@ -299,7 +299,7 @@ Open in browser: `https://sfsututor.site` (or `http://sfsututor.site` if SSL not
 
 ### Issue: "Host key verification failed"
 **Solution:**
-- SSH into the server manually first: `ssh -i credentials/csc648-team02-key.pem ubuntu@3.132.193.62`
+- SSH into the server manually first: `ssh -i credentials/csc648-team02-key.pem ubuntu@<EC2_HOST>`
 - Accept the host key when prompted
 - The workflow should work after this
 

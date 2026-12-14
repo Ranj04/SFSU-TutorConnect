@@ -226,7 +226,7 @@ This repository previously **committed real secrets** under `credentials/`
 tracking and must be treated as compromised:
 
 - **Rotate / revoke them** — the exposed AWS EC2 key pair must be deactivated and
-  the old database password (`team02db`) must be considered burned and never
+  the old database password must be considered burned and never
   reused. (These are actions in the AWS console / database, not in this repo.)
 - `credentials/` is now gitignored and untracked. Note that files already in Git
   **history** remain recoverable from past commits; to fully purge them, rewrite

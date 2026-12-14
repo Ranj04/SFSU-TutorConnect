@@ -16,7 +16,7 @@ This document outlines everything you need on your local PC to run the backend a
   - **MySQL Community Server** (Recommended): [mysql.com/downloads](https://dev.mysql.com/downloads/mysql/)
   - **XAMPP** (Includes MySQL): [apachefriends.org](https://www.apachefriends.org/)
   - **WAMP** (Windows): [wamp-server.com](https://www.wamp-server.com/)
-  - **MySQL via Docker:** `docker run --name mysql -e MYSQL_ROOT_PASSWORD=03012003 -p 3306:3306 -d mysql:8.0`
+  - **MySQL via Docker:** `docker run --name mysql -e MYSQL_ROOT_PASSWORD=<YOUR_MYSQL_ROOT_PASSWORD> -p 3306:3306 -d mysql:8.0`
 - **Important:** MySQL must be running as a service on your machine
 
 ### 3. MySQL Client (Optional but Recommended)
@@ -70,7 +70,7 @@ This document outlines everything you need on your local PC to run the backend a
 3. **Verify MySQL root user credentials:**
    - The default configuration uses:
      - **User:** `root`
-     - **Password:** `03012003`
+     - **Password:** `<YOUR_MYSQL_ROOT_PASSWORD>`
      - **Host:** `localhost`
      - **Port:** `3306`
      - **Database:** `csc648_tutoring_platform_dev`
@@ -94,14 +94,14 @@ If you want to connect to the remote database on the AWS server:
 
 1. **Create SSH tunnel (in a separate terminal):**
    ```bash
-   ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.193.62
+   ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@<EC2_HOST>
    ```
    Keep this terminal open while working.
 
 2. **Update database configuration:**
    - Create a `.env` file (see Step 3) with:
      ```
-     DATABASE_URL=mysql+pymysql://app_user:team02db@127.0.0.1:3307/csc648_tutoring_platform
+     DATABASE_URL=mysql+pymysql://app_user:<DB_PASSWORD>@127.0.0.1:3307/csc648_tutoring_platform
      ```
 
 ### Step 3: Environment Configuration (Optional but Recommended)
@@ -109,7 +109,7 @@ If you want to connect to the remote database on the AWS server:
 1. **Create a `.env` file in `application/backend/` directory:**
    ```env
    # Database Configuration
-   DATABASE_URL=mysql+pymysql://root:03012003@localhost:3306/csc648_tutoring_platform_dev
+   DATABASE_URL=mysql+pymysql://root:<YOUR_MYSQL_ROOT_PASSWORD>@localhost:3306/csc648_tutoring_platform_dev
    
    # API Configuration
    API_ENV=development
@@ -132,7 +132,7 @@ If you want to connect to the remote database on the AWS server:
 
 2. **Or test via MySQL client:**
    ```bash
-   mysql -u root -p03012003 -h localhost -P 3306 csc648_tutoring_platform_dev
+   mysql -u root -p<YOUR_MYSQL_ROOT_PASSWORD> -h localhost -P 3306 csc648_tutoring_platform_dev
    ```
 
 ### Step 5: Run the Backend Server

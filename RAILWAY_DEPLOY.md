@@ -20,11 +20,11 @@ CORS to configure** and you only manage **one URL**.
 ## ⚠️ STEP 0 — Rotate exposed secrets first (do this before anything else)
 
 The Git repo is **public** and `credentials/` (an EC2 SSH private key and the DB
-password `team02db`) is committed. Anyone on the internet can read them right now.
+password) was committed. Anyone on the internet can read them right now.
 The old AWS server is being replaced by Railway, so the clean fix is:
 
 1. **In AWS:** delete/deactivate the exposed EC2 key pair and terminate the old
-   instance if it's no longer used. Treat `team02db` as burned — never reuse it.
+   instance if it's no longer used. Treat the old DB password as burned — never reuse it.
 2. **Stop tracking the folder** so future commits don't re-expose anything:
    ```bash
    git rm -r --cached credentials

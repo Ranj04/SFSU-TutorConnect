@@ -13,7 +13,7 @@ Open MySQL Workbench and check your connection settings:
    - **Hostname** (usually `127.0.0.1` if using SSH tunnel)
    - **Port** (usually `3307` for SSH tunnel, or `3306` for local)
    - **Username** (usually `app_user` for remote, or `root` for local)
-   - **Password** (usually `team02db` for remote, or your local MySQL password)
+   - **Password** (usually `<DB_PASSWORD>` for remote, or your local MySQL password)
    - **Default Schema** (database name)
 
 ## Step 2: Create .env File
@@ -27,12 +27,12 @@ Open MySQL Workbench and check your connection settings:
 **First, start the SSH tunnel** (keep this terminal open):
 ```powershell
 cd "C:\Users\ranji\CSC 648\csc648-fa25-03-team02"
-ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@3.132.193.62
+ssh -i credentials/csc648-team02-key.pem -N -L 3307:127.0.0.1:3306 ubuntu@<EC2_HOST>
 ```
 
 **Then, in `application/backend/.env` file:**
 ```env
-DATABASE_URL=mysql+pymysql://app_user:team02db@127.0.0.1:3307/csc648_tutoring_platform
+DATABASE_URL=mysql+pymysql://app_user:<DB_PASSWORD>@127.0.0.1:3307/csc648_tutoring_platform
 API_ENV=development
 API_DEBUG=True
 ```

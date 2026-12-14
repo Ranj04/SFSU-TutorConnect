@@ -7,7 +7,7 @@ Based on your backend files, here's what you need to check and do:
 Your backend is configured to connect to:
 - **Database:** `csc648_tutoring_platform_dev`
 - **User:** `root`
-- **Password:** `03012003`
+- **Password:** `<YOUR_MYSQL_ROOT_PASSWORD>`
 - **Host:** `localhost:3306`
 
 ## Step 1: Check if MySQL is Installed
@@ -24,7 +24,7 @@ mysql --version
 ### If MySQL is NOT installed:
 1. **Download MySQL:** https://dev.mysql.com/downloads/mysql/
 2. **Install MySQL 8.0+**
-3. **During installation, set root password to:** `03012003` (or update config.py)
+3. **During installation, set root password to:** `<YOUR_MYSQL_ROOT_PASSWORD>` (or update config.py)
 4. **Make sure MySQL service starts automatically**
 
 ## Step 2: Check if Database Exists
@@ -32,7 +32,7 @@ mysql --version
 ### Option A: Using MySQL Command Line
 ```bash
 # Connect to MySQL
-mysql -u root -p03012003
+mysql -u root -p<YOUR_MYSQL_ROOT_PASSWORD>
 
 # Check if database exists
 SHOW DATABASES LIKE 'csc648_tutoring_platform_dev';
@@ -69,13 +69,13 @@ pip install mysql-connector-python
 
 Then update `app/db/database.py` to use:
 ```python
-DATABASE_URL = "mysql+mysqlconnector://root:03012003@localhost:3306/csc648_tutoring_platform_dev"
+DATABASE_URL = "mysql+mysqlconnector://root:<YOUR_MYSQL_ROOT_PASSWORD>@localhost:3306/csc648_tutoring_platform_dev"
 ```
 
 **Option 3: Change MySQL Auth Method (Not Recommended for Production)**
 ```sql
 -- Connect to MySQL as root
-ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY '03012003';
+ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY '<YOUR_MYSQL_ROOT_PASSWORD>';
 FLUSH PRIVILEGES;
 ```
 
@@ -122,7 +122,7 @@ Get-Service -Name "*mysql*"
 ## What Your Files Tell Us
 
 1. **setup_db.py** - Expects database to already exist, then creates tables
-2. **config.py** - Default connection to local MySQL with root/03012003
+2. **config.py** - Default connection to local MySQL with root/<YOUR_MYSQL_ROOT_PASSWORD>
 3. **Migration files** - 12 migration files ready to run
 4. **Seed files** - Initial data ready to load
 

@@ -2,7 +2,12 @@
 # This script creates an SSH tunnel to the AWS server for database access
 
 $sshKeyPath = Join-Path $PSScriptRoot "..\credentials\csc648-team02-key.pem"
-$serverIP = "3.132.193.62"
+# Set $env:EC2_HOST to the server address before running.
+$serverIP = $env:EC2_HOST
+if (-not $serverIP) {
+    Write-Host "[ERROR] Set the EC2_HOST environment variable first." -ForegroundColor Red
+    exit 1
+}
 $serverUser = "ubuntu"
 $localPort = "3307"
 $remoteHost = "127.0.0.1"
@@ -40,7 +45,7 @@ Write-Host "  Connection Method: Standard (TCP/IP)" -ForegroundColor Gray
 Write-Host "  Hostname: 127.0.0.1" -ForegroundColor Gray
 Write-Host "  Port: $localPort" -ForegroundColor Gray
 Write-Host "  Username: app_user" -ForegroundColor Gray
-Write-Host "  Password: team02db" -ForegroundColor Gray
+Write-Host "  Password: (your DB_PASSWORD; never commit it)" -ForegroundColor Gray
 Write-Host "  Database: csc648_tutoring_platform" -ForegroundColor Gray
 
 Write-Host "`n[INFO] Starting tunnel..." -ForegroundColor Yellow

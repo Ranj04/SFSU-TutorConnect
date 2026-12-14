@@ -57,7 +57,7 @@ This milestone delivers a **production-ready vertical slice** of TutorConnect wi
    - 📝 Added docstring for validation behavior
 
 5. **`application/backend/setup_db.py`** (137 lines)
-   - 🔐 Removed hardcoded `DB_PASSWORD = "03012003"`
+   - 🔐 Removed hardcoded `DB_PASSWORD = "<YOUR_MYSQL_ROOT_PASSWORD>"`
    - ✨ Added `from dotenv import load_dotenv` and `from urllib.parse import urlparse`
    - ✨ Parse `DATABASE_URL` from environment
    - ✨ Exit with clear error if `DATABASE_URL` missing
