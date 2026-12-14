@@ -7,8 +7,7 @@ Provides the engine, session factory, and dependency injection for routes.
 Contributors: Ranjiv Jithendran, Bao Than
 """
 from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker, Session
+from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from typing import Generator
 
 from app.config import settings
@@ -18,7 +17,8 @@ engine = create_engine(
     settings.DATABASE_URL,
     pool_pre_ping=True,  # Verify connections before using
     pool_recycle=3600,   # Recycle connections after 1 hour
-    echo=settings.API_DEBUG,  # Log SQL queries in debug mode
+    # Log SQL queries in debug mode, never in production (matches the README).
+    echo=settings.API_DEBUG and not settings.is_production,
 )
 
 # Create SessionLocal class for database sessions
