@@ -1,28 +1,24 @@
 # Backend Production Dependencies
-# Only packages needed to run the application.
+# Only packages needed to run the application. Test tooling lives in
+# requirements-dev.txt.
 #
-# NOTE: Versions were updated to patched releases that address known
-# Starlette/FastAPI/gunicorn advisories while remaining on the Pydantic v1 API
-# the codebase uses (@validator, orm_mode, .dict(), from_orm). Migrating to
-# Pydantic v2 is a separate, larger change. After changing this file run:
+# The backend uses the Pydantic v2 API (field_validator, ConfigDict,
+# model_validate, model_dump). After changing this file run:
 #   pip install -r requirements.txt   &&   the test suite.
 
 # Web Framework
-fastapi==0.110.3          # supports Pydantic v1 and v2; pulls patched Starlette
-pydantic==1.10.18         # latest 1.x (EOL line; pinned intentionally — see note)
-starlette==0.37.2         # pinned explicitly; addresses multipart/body DoS advisories
-uvicorn==0.30.6
-gunicorn==22.0.0          # CVE-2024-1135 (request smuggling) fixed in 22.x
+fastapi==0.168.1
+pydantic==2.14.4
+starlette==1.10.0
+uvicorn==0.57.0
 
 # Database
 sqlalchemy==2.0.36
-alembic==1.13.3
-mysql-connector-python==8.4.0
-pymysql==1.1.1            # patched
+pymysql==1.1.1
 cryptography>=42.0.0      # Required for MySQL 8.0 caching_sha2_password auth
 
 # Configuration
-python-dotenv==1.0.1
+python-dotenv==1.2.4
 
 # Password Hashing
 bcrypt==4.2.0

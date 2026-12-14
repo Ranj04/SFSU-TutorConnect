@@ -8,7 +8,7 @@ Contributors: Ranjiv Jithendran, Dhvanil Bhagat
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, validator
+from pydantic import BaseModel, ConfigDict, field_validator
 from typing import Optional, List
 from datetime import datetime
 
@@ -34,7 +34,8 @@ class PostingCreate(BaseModel):
     availability: Optional[List[str]] = []  # Frontend availability slots
     availability_notes: Optional[str] = None
     
-    @validator('title')
+    @field_validator('title')
+    @classmethod
     def validate_title(cls, v):
         if not v or len(v.strip()) < 3:
             raise ValueError('Title must be at least 3 characters long')
@@ -51,9 +52,9 @@ class PostingResponse(BaseModel):
     title: str
     description: str
     status: str
-    rejection_reason: Optional[str]
-    availability_notes: Optional[str]
-    avg_rating: Optional[float]
+    rejection_reason: Optional[str] = None
+    availability_notes: Optional[str] = None
+    avg_rating: Optional[float] = None
     review_count: int
     created_at: datetime
     updated_at: datetime
@@ -62,8 +63,7 @@ class PostingResponse(BaseModel):
     user_email: Optional[str] = None
     profile_photo_url: Optional[str] = None
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -142,7 +142,7 @@ def create_posting(
     db.commit()
     db.refresh(new_posting)
     
-    return PostingResponse.from_orm(new_posting).dict()
+    return PostingResponse.model_validate(new_posting).model_dump()
 
 
 @router.get("")
@@ -185,7 +185,7 @@ def get_postings(
 
     result = []
     for p in postings:
-        posting_dict = PostingResponse.from_orm(p).dict()
+        posting_dict = PostingResponse.model_validate(p).model_dump()
         user = users_by_id.get(p.user_id)
         if user:
             posting_dict['user_name'] = f"{user.first_name} {user.last_name}"
@@ -215,7 +215,7 @@ def get_posting(
     user = db.query(User).filter(User.id == posting.user_id).first()
     
     # Convert to dict and add user info
-    response_data = PostingResponse.from_orm(posting).dict()
+    response_data = PostingResponse.model_validate(posting).model_dump()
     if user:
         response_data['user_name'] = f"{user.first_name} {user.last_name}"
         response_data['user_email'] = user.email
@@ -265,5 +265,5 @@ def update_posting_status(
     db.commit()
     db.refresh(posting)
     
-    return PostingResponse.from_orm(posting).dict()
+    return PostingResponse.model_validate(posting).model_dump()
 

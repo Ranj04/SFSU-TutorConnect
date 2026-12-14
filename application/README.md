@@ -164,8 +164,8 @@ API_DEBUG=True
 # Development mode with auto-reload
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
-# Production mode
-gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000
+# Production mode (what the Dockerfile runs)
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 ### API Documentation

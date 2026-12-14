@@ -159,7 +159,10 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     error_messages = []
     for error in errors:
         loc = " -> ".join(str(x) for x in error["loc"])
-        error_messages.append(f"{loc}: {error['msg']}")
+        # Pydantic v2 prefixes custom validator messages with "Value error, ";
+        # strip it so clients see the same text the validators raise.
+        msg = str(error["msg"]).removeprefix("Value error, ")
+        error_messages.append(f"{loc}: {msg}")
     
     return JSONResponse(
         status_code=status.HTTP_400_BAD_REQUEST,

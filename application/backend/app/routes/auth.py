@@ -9,7 +9,7 @@ Contributors: Ranjiv Jithendran, Dhvanil Bhagat
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from pydantic import BaseModel, EmailStr, validator
+from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
 from typing import Optional, Dict, Any
 from datetime import datetime
 
@@ -51,7 +51,8 @@ class UserRegistration(BaseModel):
     last_name: str
     major: Optional[str] = None
     
-    @validator('password')
+    @field_validator('password')
+    @classmethod
     def validate_password(cls, v):
         if len(v) < 8:
             raise ValueError('Password must be at least 8 characters long')
@@ -61,7 +62,8 @@ class UserRegistration(BaseModel):
             raise ValueError('Password must be at most 72 bytes long')
         return v
     
-    @validator('email')
+    @field_validator('email')
+    @classmethod
     def validate_sfsu_email(cls, v):
         if not v.endswith('@sfsu.edu'):
             raise ValueError('Email must be a valid SFSU email (@sfsu.edu)')
@@ -80,20 +82,20 @@ class UserResponse(BaseModel):
     email: str
     first_name: str
     last_name: str
-    major: Optional[str]
+    major: Optional[str] = None
     account_status: str
     profile_photo_url: Optional[str] = None
     is_admin: bool = False
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ProfilePhotoUpdate(BaseModel):
     """Request model for updating profile photo URL."""
     profile_photo_url: str
     
-    @validator('profile_photo_url')
+    @field_validator('profile_photo_url')
+    @classmethod
     def validate_photo_size(cls, v):
         """Validate that base64 image data is not too large."""
         if not v:
@@ -203,7 +205,7 @@ def register_user(
 
     return {
         "message": "User registered successfully",
-        "user": UserResponse.from_orm(new_user).dict(),
+        "user": UserResponse.model_validate(new_user).model_dump(),
         "access_token": create_access_token(new_user.id),
         "token_type": "bearer",
     }
@@ -268,7 +270,7 @@ def login_user(
 
     return {
         "message": "Login successful",
-        "user": UserResponse.from_orm(user).dict(),
+        "user": UserResponse.model_validate(user).model_dump(),
         "access_token": create_access_token(user.id),
         "token_type": "bearer",
     }
@@ -362,7 +364,7 @@ def update_profile_photo(
     
     return {
         "message": "Profile photo updated successfully",
-        "user": UserResponse.from_orm(user).dict()
+        "user": UserResponse.model_validate(user).model_dump()
     }
 
 
@@ -403,7 +405,7 @@ def get_user_profile(
         )
     
     # Get user data
-    user_data = UserResponse.from_orm(user).dict()
+    user_data = UserResponse.model_validate(user).model_dump()
     
     # Get tutor profile if it exists
     from app.db.models import TutorProfile
@@ -463,7 +465,7 @@ def update_user_profile(
     
     return {
         "message": "User profile updated successfully",
-        "user": UserResponse.from_orm(user).dict()
+        "user": UserResponse.model_validate(user).model_dump()
     }
 
 

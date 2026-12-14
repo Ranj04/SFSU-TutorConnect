@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 from sqlalchemy.exc import IntegrityError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
@@ -39,8 +39,8 @@ class MessageResponse(BaseModel):
     id: int
     sender_user_id: int
     recipient_user_id: int
-    posting_id: Optional[int]
-    posting_title_snapshot: Optional[str]
+    posting_id: Optional[int] = None
+    posting_title_snapshot: Optional[str] = None
     message_text: str
     contact_info: str
     connection_status: str
@@ -49,8 +49,7 @@ class MessageResponse(BaseModel):
     sender_name: str
     recipient_name: str
     
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
