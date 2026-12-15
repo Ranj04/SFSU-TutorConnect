@@ -9,7 +9,6 @@
  */
 import React, { useState } from "react";
 import { useSearchParams, Link, Navigate, useLocation } from "react-router-dom";
-// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "../hooks/useToast";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";

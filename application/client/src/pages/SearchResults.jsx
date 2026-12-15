@@ -9,7 +9,6 @@
  */
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from "framer-motion";
 import { getApprovedPostings } from "../services/postingsService";
 import SkeletonCard from "../components/SkeletonCard";

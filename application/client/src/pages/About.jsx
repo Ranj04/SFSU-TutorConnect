@@ -11,7 +11,6 @@ import TeamCard from "../components/TeamCard";
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { teamMembers } from "../data/team";
-// eslint-disable-next-line no-unused-vars
 import { motion } from "framer-motion";
 import gatorMascot from "/assets/gator-mascot.png";
 

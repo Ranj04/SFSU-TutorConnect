@@ -10,9 +10,9 @@ export default defineConfig([
     files: ['**/*.{js,jsx}'],
     extends: [
       js.configs.recommended,
-      reactHooks.configs['recommended-latest'],
       reactRefresh.configs.vite,
     ],
+    plugins: { 'react-hooks': reactHooks },
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
@@ -23,6 +23,11 @@ export default defineConfig([
       },
     },
     rules: {
+      // Classic Rules of Hooks checks, as enforced before the v7 upgrade. The
+      // v7 React Compiler rules are not enabled yet: they flag existing
+      // components that would need refactoring first.
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },

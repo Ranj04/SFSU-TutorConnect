@@ -7,7 +7,6 @@
  * Contributors: Ranjiv Jithendran, Team 02
  */
 import React, { useEffect } from 'react';
-// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion';
 

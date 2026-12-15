@@ -9,7 +9,6 @@
  */
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-// eslint-disable-next-line no-unused-vars -- `motion` is used via <motion.*> JSX
 import { motion } from "framer-motion";
 import SFSUEmailHint from "../components/ui/SFSUEmailHint";
 import { registerUser } from "../services/api";

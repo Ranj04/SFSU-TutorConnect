@@ -14,7 +14,7 @@
  */
 import React, { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion"; // eslint-disable-line no-unused-vars
+import { motion } from "framer-motion";
 import { useInViewOnce } from "../hooks/useInViewOnce";
 import TestimonialsMarquee from "../components/TestimonialsMarquee";
 import HeroAnimation from "../components/HeroAnimation";

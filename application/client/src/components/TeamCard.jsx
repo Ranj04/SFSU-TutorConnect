@@ -7,7 +7,6 @@
  * Contributors: Ranjiv Jithendran, Team 02
  */
 import { Link } from "react-router-dom";
-// eslint-disable-next-line no-unused-vars
 import { motion } from "framer-motion";
 
 export default function TeamCard({ member, isLead }) {

@@ -9,7 +9,6 @@
  */
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
-// eslint-disable-next-line no-unused-vars
 import { motion } from "framer-motion";
 import { getPostingById, updatePostingStatus } from "../services/postingsService";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";

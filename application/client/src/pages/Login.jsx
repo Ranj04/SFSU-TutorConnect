@@ -9,7 +9,6 @@
  */
 import React, { useState } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
-// eslint-disable-next-line no-unused-vars -- `motion` is used via <motion.*> JSX
 import { motion } from "framer-motion";
 import { loginUser } from "../services/api";
 import GatorAuthBackground from "../components/GatorAuthBackground";

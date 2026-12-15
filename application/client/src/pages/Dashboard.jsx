@@ -9,7 +9,6 @@
  */
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-// eslint-disable-next-line no-unused-vars
 import { motion, AnimatePresence } from "framer-motion";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { getUserMessages } from "../services/messagesService";
