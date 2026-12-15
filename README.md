@@ -141,6 +141,21 @@ In local dev the frontend and backend run on separate ports. The Vite dev server
 proxies `/api` to `http://localhost:8000` (see `vite.config.js`), so the default
 `VITE_API_BASE_URL` works without changes.
 
+### 3. Tests and checks
+
+The backend tests use an in-memory SQLite database, so they need no MySQL or
+`.env`:
+
+```bash
+cd application/backend
+pip install -r requirements-dev.txt
+python -m pytest
+
+cd ../client
+npm run lint
+npm run build
+```
+
 ## Environment variables
 
 ### Backend (`application/backend/.env`)
