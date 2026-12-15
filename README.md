@@ -53,7 +53,7 @@ profile, and accept or decline incoming requests.
 | Database  | MySQL 8 (PyMySQL driver) |
 | Auth      | Stateless HMAC-SHA256 signed tokens (standard library), bcrypt password hashing |
 | Hosting   | Railway (Docker, single combined service + managed MySQL) |
-| CI        | GitHub Actions (flake8 + compile checks; ESLint; Vite build) |
+| CI        | GitHub Actions (flake8 + compile checks; pytest; ESLint; Vite build) |
 
 ## Hosting: AWS → Railway
 
