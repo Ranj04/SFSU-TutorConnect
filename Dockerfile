@@ -7,7 +7,7 @@
 # =============================================================================
 
 # ---------- Stage 1: build the Vite frontend ----------
-FROM node:20-slim AS frontend
+FROM node:22-slim AS frontend
 WORKDIR /web
 
 # Install dependencies first for better layer caching.
