@@ -109,7 +109,7 @@ csc648-fa25-03-team02/
 ### Prerequisites
 
 - Python **3.12+**
-- Node.js **20+**
+- Node.js **20.19+ or 22.12+** (Vite 8 requirement; CI and Docker use 22)
 - MySQL **8** running locally (or a reachable instance)
 
 ### 1. Backend

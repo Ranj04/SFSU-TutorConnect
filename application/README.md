@@ -25,7 +25,7 @@ A production-ready web application connecting SFSU students with qualified peer 
 
 **Prerequisites:**
 - Python 3.12+ (for backend)
-- Node.js 18+ (for frontend)
+- Node.js 20.19+ or 22.12+ (for frontend)
 - MySQL 8.0+ (for database)
 
 **Total setup time: ~15 minutes**
