@@ -36,10 +36,18 @@ class RateLimiter:
         self._lock = threading.Lock()
 
     def _client_key(self, request: Request) -> str:
-        # X-Forwarded-For (first hop) when behind a trusted proxy, else peer IP.
+        # Railway appends its trusted proxy address at the right of the chain.
+        # Do not trust the user-controlled left-most hop.
         forwarded = request.headers.get("x-forwarded-for")
         if forwarded:
-            client_ip = forwarded.split(",")[0].strip()
+            client_ip = next(
+                (
+                    hop.strip()
+                    for hop in reversed(forwarded.split(","))
+                    if hop.strip()
+                ),
+                request.client.host if request.client else "unknown",
+            )
         else:
             client_ip = request.client.host if request.client else "unknown"
         return f"{client_ip}:{request.url.path}"
@@ -50,10 +58,15 @@ class RateLimiter:
         key = self._client_key(request)
 
         with self._lock:
+            # Sweep stale entries so unique client/path keys cannot accumulate
+            # indefinitely in a long-running worker.
+            for existing_key, existing_bucket in list(self._hits.items()):
+                while existing_bucket and existing_bucket[0] < cutoff:
+                    existing_bucket.popleft()
+                if not existing_bucket:
+                    del self._hits[existing_key]
+
             bucket = self._hits[key]
-            # Drop timestamps outside the window.
-            while bucket and bucket[0] < cutoff:
-                bucket.popleft()
 
             if len(bucket) >= self.max_requests:
                 retry_after = int(self.window_seconds - (now - bucket[0])) + 1
