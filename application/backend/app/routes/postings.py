@@ -6,17 +6,24 @@ operations for postings and admin approval workflows.
 
 Contributors: Ranjiv Jithendran, Dhvanil Bhagat
 """
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, ConfigDict, field_validator
-from typing import Optional, List
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Annotated, Optional, List
 from datetime import datetime
 
 from app.db.database import get_db
 from app.db.models import Posting, User, Course
-from app.dependencies import get_current_user, get_current_admin
+from app.dependencies import (
+    get_current_admin,
+    get_current_user,
+    get_optional_current_user,
+)
 
 router = APIRouter(prefix="/api/postings", tags=["postings"])
+
+SubjectValue = Annotated[str, Field(min_length=1, max_length=120)]
+AvailabilityValue = Annotated[str, Field(min_length=1, max_length=50)]
 
 
 # Request/Response models
@@ -27,12 +34,12 @@ class PostingCreate(BaseModel):
     request body, so user_id is intentionally absent here.
     """
     course_id: Optional[int] = None  # Optional, will use default if not provided
-    title: str
-    description: str  # This is the bio from frontend
-    subjects: Optional[List[str]] = []  # Frontend subjects, stored in description
+    title: str = Field(..., max_length=255)
+    description: str = Field(..., min_length=1, max_length=5000)
+    subjects: List[SubjectValue] = Field(default_factory=list, max_length=100)
     rate: Optional[float] = None  # Frontend rate, stored in description
-    availability: Optional[List[str]] = []  # Frontend availability slots
-    availability_notes: Optional[str] = None
+    availability: List[AvailabilityValue] = Field(default_factory=list, max_length=32)
+    availability_notes: Optional[str] = Field(None, max_length=255)
     
     @field_validator('title')
     @classmethod
@@ -88,9 +95,6 @@ def create_posting(
     **Returns:**
     - Posting object with status 'pending'
     """
-    # Owner is the authenticated user (never trust a client-supplied user_id)
-    user = current_user
-
     # If course_id provided, verify it exists, otherwise use first course as default
     course_id = posting_data.course_id
     if course_id is not None:
@@ -147,9 +151,10 @@ def create_posting(
 
 @router.get("")
 def get_postings(
-    status_filter: Optional[str] = None,
+    status_filter: Optional[str] = Query(None, alias="status"),
     user_id: Optional[int] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ) -> List[PostingResponse]:
     """
     Get postings with optional filters.
@@ -162,7 +167,7 @@ def get_postings(
     - List of postings
     """
     query = db.query(Posting)
-    
+
     if status_filter:
         if status_filter not in ['pending', 'approved', 'rejected']:
             raise HTTPException(
@@ -170,9 +175,20 @@ def get_postings(
                 detail="Invalid status. Must be 'pending', 'approved', or 'rejected'"
             )
         query = query.filter(Posting.status == status_filter)
-    
+
     if user_id is not None:
         query = query.filter(Posting.user_id == user_id)
+
+    is_admin = current_user is not None and getattr(
+        current_user,
+        "is_admin",
+        False,
+    )
+    is_own_filtered_view = (
+        current_user is not None and user_id == current_user.id
+    )
+    if not is_admin and not is_own_filtered_view:
+        query = query.filter(Posting.status == "approved")
     
     postings = query.order_by(Posting.created_at.desc()).all()
 
@@ -189,7 +205,10 @@ def get_postings(
         user = users_by_id.get(p.user_id)
         if user:
             posting_dict['user_name'] = f"{user.first_name} {user.last_name}"
-            posting_dict['user_email'] = user.email
+            may_view_email = current_user is not None and (
+                current_user.id == user.id or is_admin
+            )
+            posting_dict['user_email'] = user.email if may_view_email else None
             posting_dict['profile_photo_url'] = user.profile_photo_url
         result.append(posting_dict)
     return result
@@ -198,7 +217,8 @@ def get_postings(
 @router.get("/{posting_id}")
 def get_posting(
     posting_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ) -> PostingResponse:
     """
     Get a single posting by ID with user information.
@@ -210,6 +230,18 @@ def get_posting(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Posting not found"
         )
+
+    is_admin = current_user is not None and getattr(
+        current_user,
+        "is_admin",
+        False,
+    )
+    is_owner = current_user is not None and current_user.id == posting.user_id
+    if posting.status != "approved" and not is_owner and not is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Posting not found",
+        )
     
     # Get user information
     user = db.query(User).filter(User.id == posting.user_id).first()
@@ -218,7 +250,7 @@ def get_posting(
     response_data = PostingResponse.model_validate(posting).model_dump()
     if user:
         response_data['user_name'] = f"{user.first_name} {user.last_name}"
-        response_data['user_email'] = user.email
+        response_data['user_email'] = user.email if is_owner or is_admin else None
         response_data['profile_photo_url'] = user.profile_photo_url
     
     return response_data

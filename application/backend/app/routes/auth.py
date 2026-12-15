@@ -9,15 +9,17 @@ Contributors: Ranjiv Jithendran, Dhvanil Bhagat
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
-from typing import Optional, Dict, Any
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from typing import Optional, Dict, Any, Literal
 from datetime import datetime
+import re
+from urllib.parse import urlsplit
 
 from app.db.database import get_db
 from app.db.models import User
 from app.services.auth import hash_password, verify_password
 from app.services.tokens import create_access_token
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, get_optional_current_user
 from app.services.ratelimit import RateLimiter
 
 # Throttle credential endpoints to blunt brute-force / enumeration. Keyed by
@@ -40,6 +42,9 @@ router = APIRouter(prefix="/api/auth", tags=["authentication"])
 # Pre-computed hash used to keep login response timing constant when an email
 # does not exist, preventing user-enumeration via timing analysis.
 _DUMMY_PASSWORD_HASH = hash_password("invalid-password-placeholder")
+_DATA_IMAGE_URL = re.compile(
+    r"data:image/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}"
+)
 
 
 # Request/Response models
@@ -47,9 +52,16 @@ class UserRegistration(BaseModel):
     """User registration request model."""
     email: EmailStr
     password: str
-    first_name: str
-    last_name: str
-    major: Optional[str] = None
+    first_name: str = Field(..., min_length=1, max_length=50)
+    last_name: str = Field(..., min_length=1, max_length=50)
+    major: Optional[str] = Field(None, max_length=100)
+
+    @field_validator('email', mode='before')
+    @classmethod
+    def normalize_email(cls, v):
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
     
     @field_validator('password')
     @classmethod
@@ -65,9 +77,17 @@ class UserRegistration(BaseModel):
     @field_validator('email')
     @classmethod
     def validate_sfsu_email(cls, v):
-        if not v.endswith('@sfsu.edu'):
+        if not str(v).endswith('@sfsu.edu'):
             raise ValueError('Email must be a valid SFSU email (@sfsu.edu)')
         return v
+
+    @field_validator('first_name', 'last_name')
+    @classmethod
+    def validate_name(cls, v):
+        value = v.strip()
+        if not value:
+            raise ValueError('Name must not be empty')
+        return value
 
 
 class UserLogin(BaseModel):
@@ -75,11 +95,18 @@ class UserLogin(BaseModel):
     email: EmailStr
     password: str
 
+    @field_validator('email', mode='before')
+    @classmethod
+    def normalize_email(cls, v):
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
+
 
 class UserResponse(BaseModel):
     """User response model (without sensitive data)."""
     id: int
-    email: str
+    email: Optional[str]
     first_name: str
     last_name: str
     major: Optional[str] = None
@@ -97,39 +124,30 @@ class ProfilePhotoUpdate(BaseModel):
     @field_validator('profile_photo_url')
     @classmethod
     def validate_photo_size(cls, v):
-        """Validate that base64 image data is not too large."""
+        """Allow bounded image data URLs, HTTPS URLs, or an empty value."""
         if not v:
             return v
-        
-        # Check if it's a base64 data URL
-        if v.startswith('data:image'):
-            # Calculate size in bytes and MB
-            base64_size_bytes = len(v)
-            base64_size_mb = base64_size_bytes / (1024 * 1024)
-            
-            # Estimate actual image size (base64 is ~33% larger)
-            estimated_image_size_mb = base64_size_mb / 1.33
-            
-            # Limit to 5MB of base64 data (approximately 3.75MB actual image)
-            # This is about 6,666,666 characters of base64
-            max_length = 6_666_666
-            max_size_mb = 3.75
-            
-            if base64_size_bytes > max_length:
-                # Provide helpful error message with actual size
-                raise ValueError(
-                    f'Profile photo is too large ({estimated_image_size_mb:.2f}MB). '
-                    f'Maximum size is {max_size_mb}MB. '
-                    f'Please compress the image, resize it to a smaller resolution, or use a smaller file. '
-                    f'Recommended: JPEG format, max 800x800 pixels, quality 80-85%.'
-                )
-            
-            # Warn if image is getting close to the limit (over 2MB)
-            if estimated_image_size_mb > 2.0:
-                # This is just a warning, not an error
-                pass  # Could add logging here if needed
-        
-        return v
+
+        value_size = len(v)
+        estimated_image_size_mb = value_size / (1024 * 1024) / 1.33
+        if value_size > 6_666_666:
+            raise ValueError(
+                f'Profile photo is too large ({estimated_image_size_mb:.2f}MB). '
+                'Maximum size is 3.75MB. Please compress the image, resize it '
+                'to a smaller resolution, or use a smaller file.'
+            )
+
+        if _DATA_IMAGE_URL.fullmatch(v):
+            return v
+
+        parsed = urlsplit(v)
+        if parsed.scheme == 'https' and parsed.netloc:
+            return v
+
+        raise ValueError(
+            'Profile photo must be empty, an HTTPS URL, or a supported base64 '
+            'image data URL'
+        )
 
 
 @router.post(
@@ -167,7 +185,7 @@ def register_user(
     ```
     """
     # Normalize email to lowercase for consistency
-    normalized_email = user_data.email.lower()
+    normalized_email = str(user_data.email).strip().lower()
 
     # Pre-check for a friendly error, but rely on the DB UNIQUE(email) index as
     # the source of truth: two concurrent registrations can both pass this check,
@@ -236,7 +254,7 @@ def login_user(
     ```
     """
     # Normalize email to lowercase for consistency
-    normalized_email = login_data.email.lower()
+    normalized_email = str(login_data.email).strip().lower()
     
     # Find user by email (case-insensitive)
     user = db.query(User).filter(User.email == normalized_email).first()
@@ -370,21 +388,22 @@ def update_profile_photo(
 
 class UserProfileUpdate(BaseModel):
     """Request model for updating user profile."""
-    major: Optional[str] = None
+    major: Optional[str] = Field(None, max_length=100)
 
 
 class TutorProfileUpdate(BaseModel):
     """Request model for updating tutor profile."""
-    bio: Optional[str] = None
+    bio: Optional[str] = Field(None, max_length=5000)
     years_of_experience: Optional[int] = None
-    tutoring_format: Optional[str] = None  # 'in_person', 'online', 'hybrid'
-    preferred_meeting_location: Optional[str] = None
+    tutoring_format: Optional[Literal['in_person', 'online', 'hybrid']] = None
+    preferred_meeting_location: Optional[str] = Field(None, max_length=255)
 
 
 @router.get("/users/{user_id}/profile")
 def get_user_profile(
     user_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ) -> Dict[str, Any]:
     """
     Get user profile information including User and TutorProfile data.
@@ -406,6 +425,11 @@ def get_user_profile(
     
     # Get user data
     user_data = UserResponse.model_validate(user).model_dump()
+    may_view_email = current_user is not None and (
+        current_user.id == user.id or getattr(current_user, "is_admin", False)
+    )
+    if not may_view_email:
+        user_data["email"] = None
     
     # Get tutor profile if it exists
     from app.db.models import TutorProfile

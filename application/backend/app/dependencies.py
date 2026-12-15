@@ -28,16 +28,21 @@ _UNAUTHENTICATED = HTTPException(
 )
 
 
-def get_current_user(
+def get_optional_current_user(
     authorization: Optional[str] = Header(None),
     db: Session = Depends(get_db),
-) -> User:
+) -> Optional[User]:
     """
-    Resolve the authenticated user from the `Authorization: Bearer <token>`
-    header. Raises 401 if the token is missing, malformed, invalid, or expired,
-    and 403 if the account is not active.
+    Resolve a user when a Bearer token is present.
+
+    A missing header represents an anonymous caller and returns ``None``. A
+    supplied but malformed, invalid, or expired credential still raises 401;
+    inactive accounts still raise 403.
     """
-    if not authorization or not authorization.lower().startswith("bearer "):
+    if authorization is None:
+        return None
+
+    if not authorization.lower().startswith("bearer "):
         raise _UNAUTHENTICATED
 
     token = authorization[len("bearer "):].strip()
@@ -60,6 +65,15 @@ def get_current_user(
         )
 
     return user
+
+
+def get_current_user(
+    current_user: Optional[User] = Depends(get_optional_current_user),
+) -> User:
+    """Require and return the authenticated user."""
+    if current_user is None:
+        raise _UNAUTHENTICATED
+    return current_user
 
 
 def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
