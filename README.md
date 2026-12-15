@@ -48,7 +48,7 @@ profile, and accept or decline incoming requests.
 
 | Layer     | Technology |
 |-----------|------------|
-| Frontend  | React 18 (Vite), React Router 7, Bootstrap 5 + bootstrap-icons, Framer Motion |
+| Frontend  | React 19 (Vite), React Router 7, Bootstrap 5 + bootstrap-icons, Framer Motion |
 | Backend   | FastAPI, SQLAlchemy 2, Pydantic v2, Uvicorn |
 | Database  | MySQL 8 (PyMySQL driver) |
 | Auth      | Stateless HMAC-SHA256 signed tokens (standard library), bcrypt password hashing |
