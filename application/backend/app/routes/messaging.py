@@ -100,7 +100,9 @@ def send_message(
     posting_title = None
     if message_data.posting_id is not None:
         posting = db.query(Posting).filter(Posting.id == message_data.posting_id).first()
-        if not posting:
+        # Pending/rejected postings are not public, so they can't be messaged
+        # about (that would also leak their titles via the snapshot).
+        if not posting or posting.status != "approved":
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Posting not found",

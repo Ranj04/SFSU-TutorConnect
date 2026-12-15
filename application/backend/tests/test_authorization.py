@@ -53,6 +53,30 @@ def test_send_message_rejects_self_missing_and_mismatched_postings(
     assert valid.status_code == 201
 
 
+def test_send_message_rejects_unapproved_postings(
+    client,
+    make_user,
+    make_posting,
+    auth_headers,
+):
+    sender = make_user("sender@sfsu.edu")
+    tutor = make_user("tutor@sfsu.edu")
+    pending = make_posting(tutor, status="pending", title="Secret pending")
+
+    response = client.post(
+        "/api/messages",
+        headers=auth_headers(sender),
+        json={
+            "recipient_user_id": tutor.id,
+            "posting_id": pending.id,
+            "message_text": "Hello",
+        },
+    )
+
+    assert response.status_code == 404
+    assert "Secret pending" not in response.text
+
+
 def test_review_requires_message_to_posting_owner(
     client,
     make_user,
