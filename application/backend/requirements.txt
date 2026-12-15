@@ -15,7 +15,7 @@ uvicorn==0.57.0
 # Database
 sqlalchemy==2.1.10
 pymysql==1.2.4
-cryptography>=42.0.0      # Required for MySQL 8.0 caching_sha2_password auth
+cryptography>=51.0.1      # Required for MySQL 8.0 caching_sha2_password auth
 
 # Configuration
 python-dotenv==1.2.4
