@@ -34,6 +34,7 @@ class RateLimiter:
         self.window_seconds = window_seconds
         self._hits: Dict[str, Deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
+        self._next_sweep = 0.0
 
     def _client_key(self, request: Request) -> str:
         # Railway appends its trusted proxy address at the right of the chain.
@@ -58,15 +59,20 @@ class RateLimiter:
         key = self._client_key(request)
 
         with self._lock:
-            # Sweep stale entries so unique client/path keys cannot accumulate
-            # indefinitely in a long-running worker.
-            for existing_key, existing_bucket in list(self._hits.items()):
-                while existing_bucket and existing_bucket[0] < cutoff:
-                    existing_bucket.popleft()
-                if not existing_bucket:
-                    del self._hits[existing_key]
+            # Sweep stale entries at most once per window so unique client/path
+            # keys cannot accumulate indefinitely, without making every request
+            # pay for a scan of all buckets.
+            if now >= self._next_sweep:
+                for existing_key, existing_bucket in list(self._hits.items()):
+                    while existing_bucket and existing_bucket[0] < cutoff:
+                        existing_bucket.popleft()
+                    if not existing_bucket:
+                        del self._hits[existing_key]
+                self._next_sweep = now + self.window_seconds
 
             bucket = self._hits[key]
+            while bucket and bucket[0] < cutoff:
+                bucket.popleft()
 
             if len(bucket) >= self.max_requests:
                 retry_after = int(self.window_seconds - (now - bucket[0])) + 1

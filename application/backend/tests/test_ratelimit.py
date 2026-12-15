@@ -59,3 +59,18 @@ def test_rate_limiter_evicts_expired_buckets(monkeypatch):
 
     assert "proxy-one:/api/auth/login" not in limiter._hits
     assert list(limiter._hits) == ["proxy-two:/api/auth/register"]
+
+
+def test_rate_limiter_sweeps_at_most_once_per_window(monkeypatch):
+    limiter = RateLimiter(max_requests=2, window_seconds=10)
+    first = make_request("/api/auth/login", "client, proxy-one")
+    second = make_request("/api/auth/login", "client, proxy-two")
+
+    monkeypatch.setattr("app.services.ratelimit.time.time", lambda: 100.0)
+    limiter(first)
+    # Within the same window no global sweep runs, but the bucket set is
+    # still bounded by the next sweep.
+    monkeypatch.setattr("app.services.ratelimit.time.time", lambda: 105.0)
+    limiter(second)
+    assert limiter._next_sweep == 110.0
+    assert len(limiter._hits) == 2
