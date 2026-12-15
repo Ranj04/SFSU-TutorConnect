@@ -2,52 +2,31 @@
  * messagesService.js
  * ------------------
  * Handles sending and retrieving messages between students and tutors.
- * Falls back to localStorage when the backend is unavailable.
+ * Read operations may use localStorage when the backend is unavailable.
  *
  * Contributors: Ranjiv Jithendran, Dhvanil Bhagat
  */
-import { sendMessage, getConversations, API_BASE_URL } from './api';
-import { SEED_MESSAGES, initializeSeedData } from '../data/seedData';
+import { sendMessage, getConversations } from './api';
+import { initializeSeedData } from '../data/seedData';
 
 /**
  * Send a message to a tutor
- * Tries backend API first, falls back to localStorage
+ * A send is successful only when the backend confirms delivery.
  */
 export async function sendTutorMessage(messageData) {
-  try {
-    // Try backend API
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    if (user.id) {
-      const response = await sendMessage({
-        sender_user_id: user.id,
-        recipient_user_id: messageData.recipientUserId || 1,
-        posting_id: messageData.postingId, // Fixed: was tutor_profile_id
-        message_text: messageData.messageText,
-        contact_info: messageData.contactEmail,
-      });
-      return response.data;
-    }
-  } catch (error) {
-    console.warn('Backend API unavailable, storing in localStorage:', error);
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  if (!user.id) {
+    throw new Error('User not authenticated');
   }
-  
-  // Fallback to localStorage
-  initializeSeedData();
-  const allMessages = JSON.parse(localStorage.getItem('messages') || '[]');
-  
-  const newMessage = {
-    id: Date.now(),
-    postingId: messageData.postingId,
-    postingTitle: messageData.postingTitle,
-    messageText: messageData.messageText,
-    contactEmail: messageData.contactEmail,
-    sentAt: new Date().toISOString(),
-  };
-  
-  allMessages.push(newMessage);
-  localStorage.setItem('messages', JSON.stringify(allMessages));
-  
-  return newMessage;
+
+  const response = await sendMessage({
+    sender_user_id: user.id,
+    recipient_user_id: messageData.recipientUserId || 1,
+    posting_id: messageData.postingId,
+    message_text: messageData.messageText,
+    contact_info: messageData.contactEmail,
+  });
+  return response.data;
 }
 
 /**
