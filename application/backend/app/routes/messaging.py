@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_
 from sqlalchemy.exc import IntegrityError
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional, List, Dict, Any
+from typing import Optional, Dict, Any
 from datetime import datetime
 
 from app.db.database import get_db
@@ -82,6 +82,12 @@ def send_message(
     sender = current_user
     sender_user_id = current_user.id
 
+    if sender_user_id == message_data.recipient_user_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot send a message to yourself",
+        )
+
     # Verify recipient exists
     recipient = db.query(User).filter(User.id == message_data.recipient_user_id).first()
     if not recipient:
@@ -92,10 +98,19 @@ def send_message(
     
     # Get posting info if provided
     posting_title = None
-    if message_data.posting_id:
+    if message_data.posting_id is not None:
         posting = db.query(Posting).filter(Posting.id == message_data.posting_id).first()
-        if posting:
-            posting_title = posting.title
+        if not posting:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Posting not found",
+            )
+        if posting.user_id != message_data.recipient_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Posting does not belong to the message recipient",
+            )
+        posting_title = posting.title
     
     # Enforce one initial message per (student, tutor, posting), matching the
     # documented per-posting model. The check-then-insert has a small TOCTOU
@@ -172,7 +187,6 @@ def get_conversations(
     - List of conversations with other users, including last message preview and posting info
     
     """
-    user = current_user
     user_id = current_user.id
 
     # Get all messages where user is sender or recipient
@@ -247,7 +261,6 @@ def get_connection_requests(
     - List of connection requests with full details
     
     """
-    user = current_user
     user_id = current_user.id
 
     # Build query based on type
@@ -328,7 +341,6 @@ def get_message_thread(
     - The single message in the conversation (if any)
     
     """
-    user = current_user
     user_id = current_user.id
 
     other_user = db.query(User).filter(User.id == other_user_id).first()
