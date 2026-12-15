@@ -8,7 +8,7 @@ Contributors: Ranjiv Jithendran, Dhvanil Bhagat
 """
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Annotated, Optional, List
 from datetime import datetime
 
@@ -49,6 +49,25 @@ class PostingCreate(BaseModel):
         if len(v) > 255:
             raise ValueError('Title must be less than 255 characters')
         return v.strip()
+
+    @model_validator(mode='after')
+    def validate_combined_availability(self):
+        # create_posting joins the notes and slots into one VARCHAR(255)
+        # column, so bound the combined text rather than each part alone.
+        combined = combine_availability(self.availability_notes, self.availability)
+        if combined and len(combined) > 255:
+            raise ValueError(
+                'Availability notes and time slots must be at most 255 characters combined'
+            )
+        return self
+
+
+def combine_availability(notes: Optional[str], slots: List[str]) -> Optional[str]:
+    """Build the stored availability_notes text from notes and time slots."""
+    if not slots:
+        return notes
+    avail_str = ", ".join(slots)
+    return avail_str if not notes else f"{notes}. {avail_str}"
 
 
 class PostingResponse(BaseModel):
@@ -127,10 +146,9 @@ def create_posting(
     enhanced_description = "\n".join(description_parts)
     
     # Build availability notes from availability slots
-    availability_notes = posting_data.availability_notes
-    if posting_data.availability:
-        avail_str = ", ".join(posting_data.availability)
-        availability_notes = avail_str if not availability_notes else f"{availability_notes}. {avail_str}"
+    availability_notes = combine_availability(
+        posting_data.availability_notes, posting_data.availability
+    )
     
     # Create new posting
     new_posting = Posting(

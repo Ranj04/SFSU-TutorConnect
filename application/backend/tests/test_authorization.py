@@ -232,3 +232,24 @@ def test_posting_creation_rejects_overlong_fields(
             json={**base, field: value},
         )
         assert response.status_code == 400, (field, response.text)
+
+
+def test_posting_creation_bounds_combined_availability(
+    client,
+    make_user,
+    course,
+    auth_headers,
+):
+    owner = make_user("owner@sfsu.edu")
+    response = client.post(
+        "/api/postings",
+        headers=auth_headers(owner),
+        json={
+            "course_id": course.id,
+            "title": "Calculus help",
+            "description": "I tutor calculus",
+            "availability": ["x" * 50] * 6,
+        },
+    )
+
+    assert response.status_code == 400
