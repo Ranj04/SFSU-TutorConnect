@@ -20,13 +20,24 @@ def test_required_auth_rejects_missing_and_bad_tokens(client):
     assert bad.status_code == 401
 
 
-def test_optional_auth_rejects_a_supplied_bad_token(client):
+def test_optional_auth_treats_a_bad_token_as_anonymous(
+    client,
+    make_user,
+    make_posting,
+):
+    owner = make_user("owner@sfsu.edu")
+    approved = make_posting(owner, status="approved", title="Approved")
+    make_posting(owner, status="pending", title="Pending")
+
     response = client.get(
         "/api/postings",
+        params={"user_id": owner.id},
         headers={"Authorization": "Bearer invalid"},
     )
 
-    assert response.status_code == 401
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [approved.id]
+    assert response.json()[0]["user_email"] is None
 
 
 def test_register_and_login_normalize_uppercase_email(client):

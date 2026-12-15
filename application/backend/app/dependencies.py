@@ -28,21 +28,13 @@ _UNAUTHENTICATED = HTTPException(
 )
 
 
-def get_optional_current_user(
-    authorization: Optional[str] = Header(None),
-    db: Session = Depends(get_db),
-) -> Optional[User]:
+def _resolve_user(authorization: Optional[str], db: Session) -> User:
     """
-    Resolve a user when a Bearer token is present.
-
-    A missing header represents an anonymous caller and returns ``None``. A
-    supplied but malformed, invalid, or expired credential still raises 401;
-    inactive accounts still raise 403.
+    Resolve the user from an `Authorization: Bearer <token>` header. Raises 401
+    if the token is missing, malformed, invalid, or expired, and 403 if the
+    account is not active.
     """
-    if authorization is None:
-        return None
-
-    if not authorization.lower().startswith("bearer "):
+    if not authorization or not authorization.lower().startswith("bearer "):
         raise _UNAUTHENTICATED
 
     token = authorization[len("bearer "):].strip()
@@ -68,12 +60,29 @@ def get_optional_current_user(
 
 
 def get_current_user(
-    current_user: Optional[User] = Depends(get_optional_current_user),
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
 ) -> User:
     """Require and return the authenticated user."""
-    if current_user is None:
-        raise _UNAUTHENTICATED
-    return current_user
+    return _resolve_user(authorization, db)
+
+
+def get_optional_current_user(
+    authorization: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+) -> Optional[User]:
+    """
+    Resolve the caller on public endpoints. Anyone without a valid session
+    (no header, or an expired/invalid token, or an inactive account) is treated
+    as anonymous, so a stale token never breaks public browsing. Anonymous
+    callers only ever get the public view, so this grants nothing extra.
+    """
+    if authorization is None:
+        return None
+    try:
+        return _resolve_user(authorization, db)
+    except HTTPException:
+        return None
 
 
 def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
